@@ -5,15 +5,7 @@ It eliminates manual verification and helps prevent fake or tampered certificate
 
 ---
 
-## 📸 Preview
 
-> *(Add your screenshots in a folder like `/assets` and update paths below)*
-
-![Home Page](assets/home.png)
-![Admin Dashboard](assets/admin.png)
-![Verification Page](assets/verify.png)
-
----
 
 ## 💡 Problem
 
@@ -121,12 +113,6 @@ http://localhost:5000
 
 ---
 
-## 🔐 Admin Access
-
-> ⚠️ Default credentials are for demo purposes only
-
-* Username: `admin`
-* Password: `admin123`
 
 ---
 
