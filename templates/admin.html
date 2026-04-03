@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VerifyX — Admin Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020818; --bg2: #040f26; --blue: #0ea5e9; --blue2: #3b82f6;
+    --cyan: #06b6d4; --green: #22c55e; --red: #ef4444;
+    --glow: rgba(14,165,233,0.4); --glow2: rgba(59,130,246,0.3);
+    --text: #e2e8f0; --muted: #64748b; --border: rgba(14,165,233,0.2);
+    --card: rgba(4,15,38,0.9);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Rajdhani',sans-serif; min-height:100vh; }
+
+  .bg-grid {
+    position:fixed; inset:0; z-index:0;
+    background-image: linear-gradient(rgba(14,165,233,0.04) 1px,transparent 1px), linear-gradient(90deg,rgba(14,165,233,0.04) 1px,transparent 1px);
+    background-size:50px 50px;
+  }
+  .bg-radial {
+    position:fixed; inset:0; z-index:0;
+    background: radial-gradient(ellipse 80% 50% at 50% -20%,rgba(14,165,233,0.12) 0%,transparent 60%);
+  }
+
+  /* NAV */
+  nav {
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 40px;
+    background:rgba(2,8,24,0.85); backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+  }
+  .logo { font-family:'Orbitron',sans-serif; font-size:1.4rem; font-weight:900; color:var(--blue); letter-spacing:2px; }
+  .logo span { color:var(--cyan); }
+  .nav-right { display:flex; align-items:center; gap:16px; }
+  .admin-badge {
+    padding:4px 14px; border-radius:100px;
+    background:rgba(14,165,233,0.1); border:1px solid var(--border);
+    font-family:'Space Mono',monospace; font-size:0.7rem; color:var(--cyan);
+  }
+  .logout-btn {
+    padding:6px 18px; border-radius:6px; cursor:pointer;
+    background:transparent; border:1px solid var(--border);
+    color:var(--muted); font-family:'Rajdhani',sans-serif; font-size:0.9rem;
+    transition:all 0.3s;
+  }
+  .logout-btn:hover { border-color:var(--red); color:var(--red); }
+  .back-link { color:var(--muted); text-decoration:none; font-size:0.9rem; transition:color 0.3s; }
+  .back-link:hover { color:var(--blue); }
+
+  /* LOGIN OVERLAY */
+  #loginOverlay {
+    position:fixed; inset:0; z-index:200;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(2,8,24,0.95); backdrop-filter:blur(10px);
+  }
+  .login-card {
+    width:420px; padding:48px;
+    border:1px solid var(--border); border-radius:20px;
+    background:var(--card);
+    box-shadow:0 32px 80px rgba(14,165,233,0.15);
+    text-align:center;
+  }
+  .login-icon { font-size:3rem; margin-bottom:16px; }
+  .login-title { font-family:'Orbitron',sans-serif; font-size:1.5rem; font-weight:700; color:var(--blue); margin-bottom:8px; }
+  .login-sub { color:var(--muted); margin-bottom:32px; }
+
+  .field { margin-bottom:16px; text-align:left; }
+  .field label { display:block; font-size:0.8rem; color:var(--muted); margin-bottom:6px; letter-spacing:1px; font-family:'Space Mono',monospace; }
+  .field input {
+    width:100%; padding:12px 16px;
+    background:rgba(14,165,233,0.05); border:1px solid var(--border);
+    border-radius:8px; color:var(--text);
+    font-family:'Rajdhani',sans-serif; font-size:1rem;
+    transition:all 0.3s; outline:none;
+  }
+  .field input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(14,165,233,0.1); }
+
+  .submit-btn {
+    width:100%; padding:14px;
+    background:linear-gradient(135deg,var(--blue),var(--blue2));
+    border:none; border-radius:8px; color:white;
+    font-family:'Orbitron',sans-serif; font-size:0.85rem; font-weight:700;
+    cursor:pointer; letter-spacing:2px;
+    box-shadow:0 8px 24px var(--glow);
+    transition:all 0.3s; margin-top:8px;
+  }
+  .submit-btn:hover { box-shadow:0 12px 32px var(--glow); transform:translateY(-1px); }
+
+  .error-msg { color:var(--red); font-size:0.85rem; margin-top:12px; display:none; }
+  .hint { font-size:0.75rem; color:var(--muted); margin-top:16px; font-family:'Space Mono',monospace; }
+
+  /* MAIN LAYOUT */
+  .main {
+    position:relative; z-index:1;
+    padding: 100px 40px 60px;
+    max-width:1200px; margin:0 auto;
+  }
+  .page-header { margin-bottom:40px; }
+  .page-title { font-family:'Orbitron',sans-serif; font-size:1.8rem; font-weight:900; color:var(--text); }
+  .page-sub { color:var(--muted); margin-top:4px; }
+
+  .dashboard { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+
+  /* CARD */
+  .card {
+    border:1px solid var(--border); border-radius:16px;
+    background:var(--card); backdrop-filter:blur(20px);
+    padding:32px; position:relative; overflow:hidden;
+  }
+  .card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--blue),transparent);
+  }
+  .card-title {
+    font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700;
+    color:var(--blue); margin-bottom:24px; letter-spacing:1px;
+    display:flex; align-items:center; gap:10px;
+  }
+
+  /* FORM */
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field-group { margin-bottom:16px; }
+  .field-group label { display:block; font-size:0.75rem; color:var(--muted); margin-bottom:6px; letter-spacing:1px; font-family:'Space Mono',monospace; }
+  .field-group input, .field-group select {
+    width:100%; padding:10px 14px;
+    background:rgba(14,165,233,0.05); border:1px solid var(--border);
+    border-radius:8px; color:var(--text);
+    font-family:'Rajdhani',sans-serif; font-size:0.95rem;
+    transition:all 0.3s; outline:none;
+  }
+  .field-group input:focus, .field-group select:focus {
+    border-color:var(--blue); box-shadow:0 0 0 3px rgba(14,165,233,0.1);
+  }
+  .field-group select option { background:var(--bg2); }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border:2px dashed var(--border); border-radius:12px;
+    padding:32px; text-align:center; cursor:pointer;
+    transition:all 0.3s; margin-bottom:16px;
+    background:rgba(14,165,233,0.02);
+  }
+  .upload-zone:hover, .upload-zone.dragging {
+    border-color:var(--blue); background:rgba(14,165,233,0.06);
+  }
+  .upload-zone .icon { font-size:2.5rem; margin-bottom:8px; }
+  .upload-zone .uz-title { color:var(--text); font-size:1rem; margin-bottom:4px; }
+  .upload-zone .uz-sub { color:var(--muted); font-size:0.85rem; }
+  #fileInput { display:none; }
+  .file-preview {
+    display:none; align-items:center; gap:12px;
+    padding:12px 16px; background:rgba(14,165,233,0.08);
+    border-radius:8px; border:1px solid var(--border);
+    margin-bottom:16px;
+  }
+  .file-preview .fp-icon { font-size:1.5rem; }
+  .file-preview .fp-name { color:var(--text); font-size:0.9rem; flex:1; }
+  .file-preview .fp-remove { color:var(--red); cursor:pointer; font-size:1.2rem; }
+
+  .generate-btn {
+    width:100%; padding:14px;
+    background:linear-gradient(135deg,var(--blue),var(--blue2));
+    border:none; border-radius:10px; color:white;
+    font-family:'Orbitron',sans-serif; font-size:0.85rem; font-weight:700;
+    cursor:pointer; letter-spacing:2px;
+    box-shadow:0 8px 24px var(--glow);
+    transition:all 0.3s;
+  }
+  .generate-btn:hover:not(:disabled) { box-shadow:0 12px 32px var(--glow); transform:translateY(-1px); }
+  .generate-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+  /* RESULT */
+  .result-panel {
+    display:none; text-align:center; padding:24px;
+    border:1px solid rgba(34,197,94,0.3); border-radius:12px;
+    background:rgba(34,197,94,0.05); margin-top:16px;
+  }
+  .result-panel .cert-id {
+    font-family:'Space Mono',monospace; font-size:1.1rem;
+    color:var(--green); margin-bottom:16px;
+    word-break:break-all;
+  }
+  .result-panel .qr-img { border-radius:8px; border:2px solid var(--border); max-width:150px; }
+  .result-panel .copy-btn {
+    margin-top:12px; padding:8px 20px;
+    background:transparent; border:1px solid var(--border);
+    border-radius:6px; color:var(--muted);
+    font-family:'Rajdhani',sans-serif; cursor:pointer;
+    transition:all 0.3s; font-size:0.9rem;
+  }
+  .result-panel .copy-btn:hover { border-color:var(--blue); color:var(--blue); }
+
+  /* TABLE */
+  .certs-table { width:100%; border-collapse:collapse; }
+  .certs-table th {
+    text-align:left; padding:10px 12px;
+    font-family:'Space Mono',monospace; font-size:0.7rem;
+    color:var(--muted); letter-spacing:1px;
+    border-bottom:1px solid var(--border);
+  }
+  .certs-table td {
+    padding:12px 12px; font-size:0.9rem;
+    border-bottom:1px solid rgba(14,165,233,0.07);
+    vertical-align:middle;
+  }
+  .certs-table tr:last-child td { border-bottom:none; }
+  .certs-table tr:hover td { background:rgba(14,165,233,0.03); }
+  .cert-id-cell {
+    font-family:'Space Mono',monospace; font-size:0.75rem;
+    color:var(--blue);
+  }
+  .status-badge {
+    padding:2px 10px; border-radius:100px; font-size:0.75rem;
+    background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3);
+    color:var(--green);
+  }
+  .table-wrap { overflow-x:auto; max-height:400px; overflow-y:auto; }
+  .empty-state { text-align:center; padding:40px; color:var(--muted); }
+
+  /* SPINNER */
+  .spinner {
+    display:inline-block; width:16px; height:16px;
+    border:2px solid rgba(255,255,255,0.3);
+    border-top-color:white; border-radius:50%;
+    animation:spin 0.8s linear infinite;
+    margin-right:8px; vertical-align:middle;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .toast {
+    position:fixed; bottom:24px; right:24px; z-index:300;
+    padding:12px 20px; border-radius:10px;
+    background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.4);
+    color:var(--green); font-size:0.9rem;
+    transform:translateY(100px); opacity:0;
+    transition:all 0.4s;
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  @media(max-width:768px) {
+    .dashboard { grid-template-columns:1fr; }
+    .form-row { grid-template-columns:1fr; }
+    nav { padding:16px 20px; }
+    .main { padding:90px 20px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-radial"></div>
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">ADMIN PORTAL</div>
+    <div class="login-sub">Enter credentials to access VerifyX Admin</div>
+    <div class="field">
+      <label>USERNAME</label>
+      <input type="text" id="loginUser" placeholder="Enter username"/>
+    </div>
+    <div class="field">
+      <label>PASSWORD</label>
+      <input type="password" id="loginPass" placeholder="Enter password"/>
+    </div>
+    <button class="submit-btn" onclick="doLogin()">LOGIN → ACCESS ADMIN</button>
+    <div class="error-msg" id="loginErr">❌ Invalid credentials. Try again.</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Verify<span>X</span></div>
+  <div class="nav-right">
+    <div class="admin-badge">ADMIN SESSION</div>
+    <a href="/" class="back-link">← Home</a>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main" id="mainContent" style="display:none;">
+  <div class="page-header">
+    <h1 class="page-title">Certificate Management</h1>
+    <p class="page-sub">Issue and manage academic certificates with QR verification</p>
+  </div>
+
+  <div class="dashboard">
+    <!-- ISSUE FORM -->
+    <div class="card">
+      <div class="card-title">📋 ISSUE NEW CERTIFICATE</div>
+
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="icon">📂</div>
+        <div class="uz-title">Upload Certificate File</div>
+        <div class="uz-sub">PDF or JPG/PNG • QR will be auto-embedded</div>
+      </div>
+      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png"/>
+      <div class="file-preview" id="filePreview">
+        <span class="fp-icon" id="fpIcon">📄</span>
+        <span class="fp-name" id="fpName">—</span>
+        <span class="fp-remove" onclick="removeFile()">✕</span>
+      </div>
+
+      <div class="form-row">
+        <div class="field-group">
+          <label>STUDENT NAME</label>
+          <input type="text" id="fName" placeholder="e.g. Rahul Sharma"/>
+        </div>
+        <div class="field-group">
+          <label>ROLL NUMBER</label>
+          <input type="text" id="fRoll" placeholder="e.g. CS2024001"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field-group">
+          <label>COURSE</label>
+          <input type="text" id="fCourse" placeholder="e.g. B.Tech CSE"/>
+        </div>
+        <div class="field-group">
+          <label>YEAR</label>
+          <input type="text" id="fYear" placeholder="e.g. 2026"/>
+        </div>
+      </div>
+
+      <button class="generate-btn" id="generateBtn" onclick="issueCertificate()">
+        ⚡ GENERATE CERTIFICATE
+      </button>
+
+      <div class="result-panel" id="resultPanel">
+        <div style="color:#22c55e;font-size:1.5rem;margin-bottom:8px;">✅ Certificate Issued!</div>
+        <div class="cert-id" id="resultId">—</div>
+        <img class="qr-img" id="resultQR" src="" alt="QR Code"/>
+        <br/>
+        <button class="copy-btn" onclick="copyId()">📋 Copy Certificate ID</button>
+      </div>
+    </div>
+
+    <!-- ISSUED LIST -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span>📊 ISSUED CERTIFICATES</span>
+        <button onclick="loadCerts()" style="background:transparent;border:1px solid var(--border);color:var(--muted);padding:4px 12px;border-radius:6px;cursor:pointer;font-size:0.8rem;">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="certs-table">
+          <thead>
+            <tr>
+              <th>CERT ID</th>
+              <th>STUDENT</th>
+              <th>COURSE</th>
+              <th>YEAR</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="certsBody">
+            <tr><td colspan="5"><div class="empty-state">Loading…</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── File Upload ────────────────────────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+const fileInput  = document.getElementById('fileInput');
+const filePreview = document.getElementById('filePreview');
+let selectedFile = null;
+
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) setFile(file);
+});
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragging'); });
+uploadZone.addEventListener('dragleave', ()=> uploadZone.classList.remove('dragging'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('dragging');
+  const file = e.dataTransfer.files[0];
+  if (file) setFile(file);
+});
+
+function setFile(file) {
+  selectedFile = file;
+  document.getElementById('fpName').textContent = file.name;
+  document.getElementById('fpIcon').textContent = file.name.endsWith('.pdf') ? '📕' : '🖼️';
+  uploadZone.style.display = 'none';
+  filePreview.style.display = 'flex';
+}
+function removeFile() {
+  selectedFile = null;
+  fileInput.value = '';
+  uploadZone.style.display = 'block';
+  filePreview.style.display = 'none';
+}
+
+// ─── Auth ────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const u = document.getElementById('loginUser').value;
+  const p = document.getElementById('loginPass').value;
+  const btn = document.querySelector('#loginOverlay .submit-btn');
+  btn.innerHTML = '<span class="spinner"></span>VERIFYING…';
+  const res = await fetch('/api/admin/login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({username:u, password:p})
+  });
+  const data = await res.json();
+  if (data.success) {
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    loadCerts();
+  } else {
+    document.getElementById('loginErr').style.display = 'block';
+    btn.textContent = 'LOGIN → ACCESS ADMIN';
+  }
+}
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+async function doLogout() {
+  await fetch('/api/admin/logout', {method:'POST'});
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('mainContent').style.display = 'none';
+}
+
+// ─── Issue ───────────────────────────────────────────────────────────────────
+async function issueCertificate() {
+  const name   = document.getElementById('fName').value.trim();
+  const roll   = document.getElementById('fRoll').value.trim();
+  const course = document.getElementById('fCourse').value.trim();
+  const year   = document.getElementById('fYear').value.trim();
+
+  if (!name || !roll || !course || !year) { showToast('⚠️ Please fill all fields', 'warn'); return; }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>GENERATING…';
+
+  const fd = new FormData();
+  fd.append('name', name); fd.append('roll', roll);
+  fd.append('course', course); fd.append('year', year);
+  if (selectedFile) fd.append('certificate', selectedFile);
+
+  try {
+    const res = await fetch('/api/admin/issue', {method:'POST', body:fd});
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('resultId').textContent = data.cert_id;
+      document.getElementById('resultQR').src = 'data:image/png;base64,' + data.qr_base64;
+      document.getElementById('resultPanel').style.display = 'block';
+      showToast('✅ Certificate issued: ' + data.cert_id);
+      loadCerts();
+      // Reset form
+      document.getElementById('fName').value = '';
+      document.getElementById('fRoll').value = '';
+      document.getElementById('fCourse').value = '';
+      document.getElementById('fYear').value = '';
+      removeFile();
+    } else {
+      showToast('❌ ' + data.message, 'error');
+    }
+  } catch(e) { showToast('❌ Server error', 'error'); }
+
+  btn.disabled = false;
+  btn.textContent = '⚡ GENERATE CERTIFICATE';
+}
+
+// ─── Certs Table ─────────────────────────────────────────────────────────────
+async function loadCerts() {
+  const res = await fetch('/api/admin/certificates');
+  const certs = await res.json();
+  const tbody = document.getElementById('certsBody');
+  if (!certs.length) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state">No certificates issued yet</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = certs.map(c => `
+    <tr>
+      <td class="cert-id-cell">${c.id}</td>
+      <td>${c.name}</td>
+      <td>${c.course}</td>
+      <td>${c.year}</td>
+      <td><span class="status-badge">✓ VALID</span></td>
+    </tr>
+  `).join('');
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function copyId() {
+  const id = document.getElementById('resultId').textContent;
+  navigator.clipboard.writeText(id).then(()=> showToast('📋 Copied: ' + id));
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type==='error' ? 'rgba(239,68,68,0.15)' : type==='warn' ? 'rgba(234,179,8,0.15)' : 'rgba(34,197,94,0.15)';
+  t.style.borderColor = type==='error' ? 'rgba(239,68,68,0.4)' : type==='warn' ? 'rgba(234,179,8,0.4)' : 'rgba(34,197,94,0.4)';
+  t.style.color = type==='error' ? '#ef4444' : type==='warn' ? '#eab308' : '#22c55e';
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 3000);
+}
+
+// ─── Auto-check session ───────────────────────────────────────────────────────
+fetch('/api/admin/status').then(r=>r.json()).then(d=>{
+  if (d.logged_in) {
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    loadCerts();
+  }
+});
+</script>
+</body>
+</html>

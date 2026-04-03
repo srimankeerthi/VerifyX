@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VerifyX — Secure Certificate Verification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020818;
+    --bg2: #040f26;
+    --blue: #0ea5e9;
+    --blue2: #3b82f6;
+    --blue-dark: #1e40af;
+    --cyan: #06b6d4;
+    --glow: rgba(14,165,233,0.4);
+    --glow2: rgba(59,130,246,0.3);
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(14,165,233,0.2);
+    --card: rgba(4,15,38,0.8);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background ── */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(14,165,233,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(14,165,233,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift { to { background-position: 50px 50px; } }
+
+  .bg-radial {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(14,165,233,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(59,130,246,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse 60% 40% at 20% 90%, rgba(6,182,212,0.06) 0%, transparent 50%);
+  }
+
+  .particle {
+    position: fixed; border-radius: 50%;
+    background: var(--blue);
+    animation: float linear infinite;
+    z-index: 0; opacity: 0;
+  }
+  @keyframes float {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.6; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 48px;
+    background: rgba(2,8,24,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.5rem; font-weight: 900;
+    color: var(--blue);
+    text-shadow: 0 0 20px var(--glow);
+    letter-spacing: 2px;
+  }
+  .logo span { color: var(--cyan); }
+  .nav-links { display: flex; gap: 12px; }
+  .nav-btn {
+    padding: 8px 24px;
+    border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+  .nav-btn.outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .nav-btn.outline:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    box-shadow: 0 0 16px var(--glow);
+  }
+  .nav-btn.solid {
+    background: linear-gradient(135deg, var(--blue), var(--blue2));
+    border: none; color: white;
+    box-shadow: 0 0 20px var(--glow);
+  }
+  .nav-btn.solid:hover {
+    box-shadow: 0 0 32px var(--glow);
+    transform: translateY(-1px);
+  }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 120px 24px 80px;
+    text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 20px;
+    border: 1px solid rgba(14,165,233,0.3);
+    border-radius: 100px;
+    background: rgba(14,165,233,0.05);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--cyan);
+    margin-bottom: 32px;
+    animation: fadeInDown 0.8s ease;
+  }
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  .hero-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 24px;
+    animation: fadeInUp 0.8s 0.2s ease both;
+  }
+  .hero-title .line1 { display: block; color: var(--text); }
+  .hero-title .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px rgba(14,165,233,0.5));
+  }
+
+  .hero-sub {
+    font-size: 1.2rem; color: var(--muted);
+    max-width: 600px; line-height: 1.7;
+    margin-bottom: 48px;
+    animation: fadeInUp 0.8s 0.4s ease both;
+  }
+
+  .hero-ctas {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeInUp 0.8s 0.6s ease both;
+  }
+
+  .cta-btn {
+    padding: 14px 40px;
+    border-radius: 8px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.3s;
+    letter-spacing: 2px;
+  }
+  .cta-primary {
+    background: linear-gradient(135deg, var(--blue), var(--blue2));
+    border: none; color: white;
+    box-shadow: 0 8px 32px var(--glow), 0 0 0 1px rgba(14,165,233,0.3);
+  }
+  .cta-primary:hover {
+    box-shadow: 0 12px 48px var(--glow), 0 0 0 1px rgba(14,165,233,0.5);
+    transform: translateY(-2px);
+  }
+  .cta-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .cta-secondary:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    box-shadow: 0 0 24px var(--glow2);
+    transform: translateY(-2px);
+  }
+
+  /* ── Stats ── */
+  .stats {
+    position: relative; z-index: 1;
+    display: flex; gap: 0; justify-content: center;
+    margin: 0 auto 80px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    max-width: 700px; width: 90%;
+    overflow: hidden;
+    animation: fadeInUp 0.8s 0.8s ease both;
+  }
+  .stat {
+    flex: 1; padding: 28px 24px; text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem; font-weight: 900;
+    color: var(--blue);
+    text-shadow: 0 0 16px var(--glow);
+    display: block;
+  }
+  .stat-label { font-size: 0.85rem; color: var(--muted); letter-spacing: 1px; }
+
+  /* ── Features ── */
+  .section {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto 100px;
+    padding: 0 24px;
+  }
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.8rem; font-weight: 700;
+    text-align: center; margin-bottom: 12px;
+    color: var(--text);
+  }
+  .section-sub {
+    text-align: center; color: var(--muted);
+    margin-bottom: 48px; font-size: 1.05rem;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .feature-card {
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--blue), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .feature-card:hover {
+    border-color: rgba(14,165,233,0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 48px rgba(14,165,233,0.1);
+  }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon {
+    font-size: 2.5rem; margin-bottom: 16px;
+    display: block;
+  }
+  .feature-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    color: var(--blue); margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+  .feature-desc { color: var(--muted); line-height: 1.7; font-size: 0.95rem; }
+
+  /* ── Flow ── */
+  .flow {
+    display: flex; align-items: center;
+    gap: 0; flex-wrap: wrap;
+    justify-content: center;
+  }
+  .flow-step {
+    display: flex; flex-direction: column;
+    align-items: center; text-align: center;
+    padding: 20px;
+    min-width: 120px;
+  }
+  .flow-num {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--blue2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700; font-size: 1rem;
+    color: white;
+    box-shadow: 0 0 20px var(--glow);
+    margin-bottom: 12px;
+  }
+  .flow-label { font-size: 0.85rem; color: var(--muted); max-width: 100px; line-height: 1.4; }
+  .flow-arrow {
+    color: var(--blue); font-size: 1.5rem;
+    opacity: 0.5; margin: 0 -4px;
+    padding-bottom: 20px;
+  }
+
+  /* ── Footer ── */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center; padding: 32px;
+    border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 0.85rem;
+  }
+  footer .logo-sm {
+    font-family: 'Orbitron', sans-serif;
+    color: var(--blue); font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  @keyframes fadeInDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeInUp   { from{opacity:0;transform:translateY(20px)}  to{opacity:1;transform:translateY(0)} }
+
+  @media(max-width:600px) {
+    nav { padding: 16px 20px; }
+    .logo { font-size: 1.2rem; }
+    .stats { flex-direction: column; }
+    .stat { border-right: none; border-bottom: 1px solid var(--border); }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BG -->
+<div class="bg-grid"></div>
+<div class="bg-radial"></div>
+
+<!-- Particles -->
+<script>
+  for(let i=0;i<12;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.cssText=`width:${Math.random()*4+1}px;height:${Math.random()*4+1}px;left:${Math.random()*100}%;animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*10}s`;
+    document.body.appendChild(p);
+  }
+</script>
+
+<!-- Nav -->
+<nav>
+  <div class="logo">Verify<span>X</span></div>
+  <div class="nav-links">
+    <a href="/verify" class="nav-btn outline">🔍 Verify</a>
+    <a href="/admin" class="nav-btn solid">🔐 Admin</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge">
+    <div class="badge-dot"></div>
+    QR CODE-BASED CERTIFICATE SECURITY
+  </div>
+  <h1 class="hero-title">
+    <span class="line1">Secure Academic</span>
+    <span class="line2">Certificate Verification</span>
+  </h1>
+  <p class="hero-sub">
+    Issue tamper-proof certificates with embedded QR codes. Verify authenticity in seconds using our secure database — no forgery, no fraud.
+  </p>
+  <div class="hero-ctas">
+    <a href="/verify" class="cta-btn cta-primary">VERIFY CERTIFICATE</a>
+    <a href="/admin" class="cta-btn cta-secondary">ADMIN PORTAL</a>
+  </div>
+</section>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat"><span class="stat-num">UUID</span><span class="stat-label">UNIQUE IDs</span></div>
+  <div class="stat"><span class="stat-num">QR</span><span class="stat-label">EMBEDDED</span></div>
+  <div class="stat"><span class="stat-num">100%</span><span class="stat-label">TAMPER-PROOF</span></div>
+  <div class="stat"><span class="stat-num">2s</span><span class="stat-label">VERIFY TIME</span></div>
+</div>
+
+<!-- Features -->
+<section class="section">
+  <h2 class="section-title">Built for Trust</h2>
+  <p class="section-sub">Every certificate is unique, verifiable, and fraud-resistant</p>
+  <div class="features">
+    <div class="feature-card">
+      <span class="feature-icon">🔐</span>
+      <div class="feature-name">SECURE ISSUANCE</div>
+      <p class="feature-desc">Admin-only access with secure login. Upload PDF or JPG certificates and enter student details in one streamlined workflow.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📱</span>
+      <div class="feature-name">QR EMBEDDING</div>
+      <p class="feature-desc">Unique QR codes are automatically generated and embedded directly into the certificate — right side for JPG, bottom corner for PDF.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">✅</span>
+      <div class="feature-name">INSTANT VERIFY</div>
+      <p class="feature-desc">Anyone can scan the QR code or enter the certificate ID manually. Get real-time VALID or INVALID results from our secure database.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🗄️</span>
+      <div class="feature-name">DATABASE BACKED</div>
+      <p class="feature-desc">Every certificate is stored with full metadata — student name, roll number, course, year, and issue timestamp.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📄</span>
+      <div class="feature-name">PDF & JPG SUPPORT</div>
+      <p class="feature-desc">Upload any academic document — supports both PDF and image formats with intelligent QR placement using PIL and ReportLab.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🛡️</span>
+      <div class="feature-name">ANTI-FORGERY</div>
+      <p class="feature-desc">Each certificate gets a UUID-based ID like CERT-2026-AB1234. Database verification makes forgery impossible to go undetected.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Flow -->
+<section class="section">
+  <h2 class="section-title">How It Works</h2>
+  <p class="section-sub">8 steps from issuance to verified trust</p>
+  <div class="flow">
+    <div class="flow-step"><div class="flow-num">1</div><div class="flow-label">Admin Uploads Certificate</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">2</div><div class="flow-label">Unique ID Generated</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">3</div><div class="flow-label">QR Code Created</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">4</div><div class="flow-label">QR Embedded in Cert</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">5</div><div class="flow-label">Stored in Database</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">6</div><div class="flow-label">User Scans / Enters ID</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">7</div><div class="flow-label">System Verifies</div></div>
+    <div class="flow-arrow">›</div>
+    <div class="flow-step"><div class="flow-num">8</div><div class="flow-label">VALID or INVALID</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="logo-sm">VerifyX</div>
+  <div>Secure Academic Certificate Verification System &nbsp;·&nbsp; Built with Flask + SQLite + QR</div>
+</footer>
+
+</body>
+</html>

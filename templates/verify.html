@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VerifyX — Verify Certificate</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#020818; --bg2:#040f26; --blue:#0ea5e9; --blue2:#3b82f6;
+    --cyan:#06b6d4; --green:#22c55e; --red:#ef4444; --yellow:#eab308;
+    --glow:rgba(14,165,233,0.4); --glow-g:rgba(34,197,94,0.4); --glow-r:rgba(239,68,68,0.4);
+    --text:#e2e8f0; --muted:#64748b; --border:rgba(14,165,233,0.2);
+    --card:rgba(4,15,38,0.9);
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{ background:var(--bg); color:var(--text); font-family:'Rajdhani',sans-serif; min-height:100vh; }
+
+  .bg-grid{
+    position:fixed; inset:0; z-index:0;
+    background-image:linear-gradient(rgba(14,165,233,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(14,165,233,0.04) 1px,transparent 1px);
+    background-size:50px 50px;
+  }
+  .bg-radial{
+    position:fixed; inset:0; z-index:0;
+    background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(14,165,233,0.12) 0%,transparent 60%);
+  }
+
+  /* NAV */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 40px;
+    background:rgba(2,8,24,0.85);backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+  }
+  .logo{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:900;color:var(--blue);letter-spacing:2px;}
+  .logo span{color:var(--cyan);}
+  .back-link{color:var(--muted);text-decoration:none;font-size:0.9rem;transition:color 0.3s;}
+  .back-link:hover{color:var(--blue);}
+
+  /* CONTENT */
+  .main{
+    position:relative;z-index:1;
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:100px 24px 60px;
+  }
+
+  .page-header{text-align:center;margin-bottom:48px;}
+  .page-badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:5px 18px;border-radius:100px;
+    border:1px solid rgba(14,165,233,0.3);
+    background:rgba(14,165,233,0.05);
+    font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--cyan);
+    margin-bottom:20px;
+  }
+  .page-title{font-family:'Orbitron',sans-serif;font-size:2.2rem;font-weight:900;color:var(--text);margin-bottom:8px;}
+  .page-title span{color:var(--blue);}
+  .page-sub{color:var(--muted);font-size:1.05rem;}
+
+  /* VERIFY CARD */
+  .verify-card{
+    width:100%;max-width:600px;
+    border:1px solid var(--border);border-radius:20px;
+    background:var(--card);backdrop-filter:blur(20px);
+    padding:40px;
+    position:relative;overflow:hidden;
+    box-shadow:0 32px 80px rgba(14,165,233,0.08);
+  }
+  .verify-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--blue),var(--cyan),transparent);
+  }
+
+  /* TABS */
+  .tabs{display:flex;gap:0;margin-bottom:32px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .tab{
+    flex:1;padding:12px;text-align:center;cursor:pointer;
+    font-family:'Orbitron',sans-serif;font-size:0.75rem;font-weight:700;
+    letter-spacing:1px;color:var(--muted);
+    transition:all 0.3s;background:transparent;border:none;
+  }
+  .tab.active{background:linear-gradient(135deg,var(--blue),var(--blue2));color:white;}
+
+  /* ID INPUT */
+  .id-section{display:none;}
+  .id-section.active{display:block;}
+
+  .id-input-wrap{position:relative;margin-bottom:16px;}
+  .id-input{
+    width:100%;padding:16px 20px;
+    background:rgba(14,165,233,0.05);border:1px solid var(--border);
+    border-radius:12px;color:var(--text);
+    font-family:'Space Mono',monospace;font-size:1rem;
+    transition:all 0.3s;outline:none;letter-spacing:2px;
+  }
+  .id-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(14,165,233,0.1);}
+  .id-input::placeholder{color:var(--muted);letter-spacing:1px;font-size:0.85rem;}
+
+  .verify-btn{
+    width:100%;padding:14px;
+    background:linear-gradient(135deg,var(--blue),var(--blue2));
+    border:none;border-radius:10px;color:white;
+    font-family:'Orbitron',sans-serif;font-size:0.85rem;font-weight:700;
+    cursor:pointer;letter-spacing:2px;
+    box-shadow:0 8px 24px var(--glow);transition:all 0.3s;
+  }
+  .verify-btn:hover:not(:disabled){box-shadow:0 12px 32px var(--glow);transform:translateY(-1px);}
+  .verify-btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+  /* QR SCAN */
+  .qr-section{display:none;}
+  .qr-section.active{display:block;}
+  .scan-area{
+    border:2px dashed var(--border);border-radius:12px;
+    padding:40px 24px;text-align:center;margin-bottom:16px;
+    background:rgba(14,165,233,0.02);
+  }
+  .scan-icon{font-size:3rem;margin-bottom:12px;}
+  .scan-title{color:var(--text);font-size:1.1rem;margin-bottom:6px;}
+  .scan-sub{color:var(--muted);font-size:0.85rem;margin-bottom:20px;}
+  .scan-btn{
+    padding:10px 28px;
+    background:transparent;border:1px solid var(--border);
+    border-radius:8px;color:var(--text);cursor:pointer;
+    font-family:'Rajdhani',sans-serif;font-size:0.95rem;
+    transition:all 0.3s;
+  }
+  .scan-btn:hover{border-color:var(--blue);color:var(--blue);}
+  #cameraFeed{width:100%;border-radius:8px;display:none;margin-bottom:12px;}
+  #scanCanvas{display:none;}
+
+  /* OR DIVIDER */
+  .or-div{
+    display:flex;align-items:center;gap:16px;
+    margin:20px 0;color:var(--muted);font-size:0.85rem;
+  }
+  .or-div::before,.or-div::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  /* RESULT */
+  .result-area{margin-top:24px;display:none;}
+
+  .result-valid{
+    border:1px solid rgba(34,197,94,0.4);border-radius:16px;
+    background:rgba(34,197,94,0.04);overflow:hidden;
+  }
+  .result-invalid{
+    border:1px solid rgba(239,68,68,0.4);border-radius:16px;
+    background:rgba(239,68,68,0.04);padding:40px;text-align:center;
+  }
+
+  .result-header{
+    padding:20px 24px;
+    background:rgba(34,197,94,0.08);
+    border-bottom:1px solid rgba(34,197,94,0.2);
+    display:flex;align-items:center;gap:12px;
+  }
+  .valid-icon{
+    width:48px;height:48px;border-radius:50%;
+    background:linear-gradient(135deg,#16a34a,#22c55e);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.5rem;
+    box-shadow:0 0 20px var(--glow-g);
+    animation:popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  @keyframes popIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+  .valid-title{font-family:'Orbitron',sans-serif;font-size:1.2rem;font-weight:900;color:var(--green);}
+  .valid-sub{color:rgba(34,197,94,0.7);font-size:0.85rem;}
+
+  .cert-details{padding:24px;}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+  .detail-item label{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);letter-spacing:1px;display:block;margin-bottom:4px;}
+  .detail-item .val{font-size:1rem;color:var(--text);font-weight:600;}
+  .detail-item .cert-id-val{font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--blue);}
+
+  .cert-preview{
+    border-top:1px solid rgba(34,197,94,0.2);padding-top:20px;
+    display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;
+  }
+  .cert-img-wrap{flex:1;min-width:200px;}
+  .cert-img-wrap img{width:100%;border-radius:8px;border:1px solid var(--border);}
+  .cert-img-wrap .pdf-link{
+    display:block;padding:12px;text-align:center;
+    background:rgba(14,165,233,0.08);border:1px solid var(--border);
+    border-radius:8px;color:var(--blue);text-decoration:none;font-size:0.9rem;
+    transition:all 0.3s;
+  }
+  .cert-img-wrap .pdf-link:hover{background:rgba(14,165,233,0.15);}
+  .qr-wrap{text-align:center;}
+  .qr-wrap img{width:100px;border-radius:6px;border:1px solid var(--border);}
+  .qr-wrap p{font-size:0.7rem;color:var(--muted);margin-top:6px;}
+
+  .invalid-icon{font-size:3rem;margin-bottom:12px;animation:shake 0.5s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .invalid-title{font-family:'Orbitron',sans-serif;font-size:1.3rem;color:var(--red);margin-bottom:8px;}
+  .invalid-sub{color:rgba(239,68,68,0.7);font-size:0.9rem;}
+
+  /* SPINNER */
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media(max-width:600px){
+    .detail-grid{grid-template-columns:1fr;}
+    nav{padding:16px 20px;}
+    .verify-card{padding:28px 20px;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-radial"></div>
+
+<nav>
+  <div class="logo">Verify<span>X</span></div>
+  <a href="/" class="back-link">← Home</a>
+</nav>
+
+<div class="main">
+  <div class="page-header">
+    <div class="page-badge">🔍 CERTIFICATE VERIFICATION</div>
+    <h1 class="page-title">Verify <span>Authenticity</span></h1>
+    <p class="page-sub">Scan QR code or enter the certificate ID to verify</p>
+  </div>
+
+  <div class="verify-card">
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('id')">🔢 ENTER CERT ID</button>
+      <button class="tab" onclick="switchTab('qr')">📷 SCAN QR CODE</button>
+    </div>
+
+    <!-- ID TAB -->
+    <div class="id-section active" id="idSection">
+      <div class="id-input-wrap">
+        <input class="id-input" type="text" id="certIdInput"
+          placeholder="CERT-2026-XXXXXXXX"
+          oninput="this.value=this.value.toUpperCase()"
+          onkeydown="if(event.key==='Enter') verifyCert()"/>
+      </div>
+      <button class="verify-btn" id="verifyBtn" onclick="verifyCert()">
+        🔍 VERIFY CERTIFICATE
+      </button>
+    </div>
+
+    <!-- QR TAB -->
+    <div class="qr-section" id="qrSection">
+      <div class="scan-area">
+        <div class="scan-icon">📷</div>
+        <div class="scan-title">Scan QR Code</div>
+        <div class="scan-sub">Use your camera to scan the QR code on the certificate</div>
+        <video id="cameraFeed" autoplay playsinline></video>
+        <canvas id="scanCanvas"></canvas>
+        <button class="scan-btn" id="scanBtn" onclick="toggleCamera()">▶ Start Camera</button>
+        <p id="scanStatus" style="margin-top:12px;font-size:0.8rem;color:var(--muted);"></p>
+      </div>
+
+      <div class="or-div">OR</div>
+
+      <div class="id-input-wrap">
+        <input class="id-input" type="text" id="qrManualInput"
+          placeholder="Paste extracted ID here"
+          oninput="this.value=this.value.toUpperCase()"
+          onkeydown="if(event.key==='Enter') verifyFromQR()"/>
+      </div>
+      <button class="verify-btn" onclick="verifyFromQR()">🔍 VERIFY ID</button>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-area" id="resultArea"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"></script>
+<script>
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (tab==='id' && i===0)||(tab==='qr' && i===1)));
+  document.getElementById('idSection').classList.toggle('active', tab==='id');
+  document.getElementById('qrSection').classList.toggle('active', tab==='qr');
+  clearResult();
+  if (tab!=='qr') stopCamera();
+}
+
+// ─── Verify ──────────────────────────────────────────────────────────────────
+async function verifyCert() {
+  const id = document.getElementById('certIdInput').value.trim();
+  if (!id) { showError('Please enter a certificate ID'); return; }
+  await doVerify(id);
+}
+async function verifyFromQR() {
+  const id = document.getElementById('qrManualInput').value.trim();
+  if (!id) { showError('Please enter an ID'); return; }
+  await doVerify(id);
+}
+
+async function doVerify(id) {
+  const btn = document.querySelectorAll('.verify-btn');
+  btn.forEach(b => { b.disabled=true; b.innerHTML='<span class="spinner"></span>VERIFYING…'; });
+
+  try {
+    const res = await fetch('/api/verify/' + encodeURIComponent(id));
+    const data = await res.json();
+    showResult(data);
+  } catch(e) {
+    showError('Server error. Please try again.');
+  }
+
+  btn.forEach(b => { b.disabled=false; b.textContent='🔍 VERIFY CERTIFICATE'; });
+}
+
+// ─── Show Result ─────────────────────────────────────────────────────────────
+function showResult(data) {
+  const area = document.getElementById('resultArea');
+  area.style.display = 'block';
+
+  if (data.valid) {
+    let fileHtml = '';
+    if (data.file_base64) {
+      if (data.file_type === 'pdf') {
+        fileHtml = `<div class="cert-img-wrap">
+          <a href="data:application/pdf;base64,${data.file_base64}" download="certificate_${data.id}.pdf" class="pdf-link">📥 Download Certificate PDF</a>
+        </div>`;
+      } else {
+        fileHtml = `<div class="cert-img-wrap">
+          <img src="data:image/${data.file_type};base64,${data.file_base64}" alt="Certificate"/>
+        </div>`;
+      }
+    }
+
+    let qrHtml = '';
+    if (data.qr_base64) {
+      qrHtml = `<div class="qr-wrap">
+        <img src="data:image/png;base64,${data.qr_base64}" alt="QR"/>
+        <p>QR Code</p>
+      </div>`;
+    }
+
+    area.innerHTML = `
+      <div class="result-valid">
+        <div class="result-header">
+          <div class="valid-icon">✓</div>
+          <div>
+            <div class="valid-title">CERTIFICATE VALID</div>
+            <div class="valid-sub">Verified in VerifyX Database</div>
+          </div>
+        </div>
+        <div class="cert-details">
+          <div class="detail-grid">
+            <div class="detail-item"><label>STUDENT NAME</label><div class="val">${data.name}</div></div>
+            <div class="detail-item"><label>ROLL NUMBER</label><div class="val">${data.roll}</div></div>
+            <div class="detail-item"><label>COURSE</label><div class="val">${data.course}</div></div>
+            <div class="detail-item"><label>YEAR</label><div class="val">${data.year}</div></div>
+            <div class="detail-item"><label>ISSUED ON</label><div class="val">${data.issued_at}</div></div>
+            <div class="detail-item"><label>CERTIFICATE ID</label><div class="val cert-id-val">${data.id}</div></div>
+          </div>
+          ${(fileHtml || qrHtml) ? `<div class="cert-preview">${fileHtml}${qrHtml}</div>` : ''}
+        </div>
+      </div>`;
+  } else {
+    area.innerHTML = `
+      <div class="result-invalid">
+        <div class="invalid-icon">❌</div>
+        <div class="invalid-title">CERTIFICATE INVALID</div>
+        <div class="invalid-sub">This certificate ID was not found in the VerifyX database.<br>It may be fake, tampered, or the ID was entered incorrectly.</div>
+      </div>`;
+  }
+}
+
+function showError(msg) {
+  const area = document.getElementById('resultArea');
+  area.style.display = 'block';
+  area.innerHTML = `<div class="result-invalid"><div class="invalid-icon">⚠️</div><div class="invalid-title">ERROR</div><div class="invalid-sub">${msg}</div></div>`;
+}
+
+function clearResult() {
+  const area = document.getElementById('resultArea');
+  area.style.display = 'none';
+  area.innerHTML = '';
+}
+
+// ─── Camera / QR ─────────────────────────────────────────────────────────────
+let stream = null, scanning = false, scanLoop = null;
+
+async function toggleCamera() {
+  if (stream) { stopCamera(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const video = document.getElementById('cameraFeed');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    document.getElementById('scanBtn').textContent = '⏹ Stop Camera';
+    document.getElementById('scanStatus').textContent = '📷 Scanning for QR code…';
+    scanning = true;
+    startScanLoop(video);
+  } catch(e) {
+    document.getElementById('scanStatus').textContent = '❌ Camera access denied. Enter ID manually below.';
+  }
+}
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  scanning = false;
+  if (scanLoop) clearInterval(scanLoop);
+  document.getElementById('cameraFeed').style.display = 'none';
+  document.getElementById('scanBtn').textContent = '▶ Start Camera';
+  document.getElementById('scanStatus').textContent = '';
+}
+
+function startScanLoop(video) {
+  const canvas = document.getElementById('scanCanvas');
+  const ctx = canvas.getContext('2d');
+  scanLoop = setInterval(() => {
+    if (!scanning || video.readyState !== video.HAVE_ENOUGH_DATA) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height);
+    if (code) {
+      const qrData = code.data.trim();
+      document.getElementById('scanStatus').textContent = '✅ QR Detected: ' + qrData;
+      document.getElementById('qrManualInput').value = qrData;
+      stopCamera();
+      doVerify(qrData);
+    }
+  }, 300);
+}
+</script>
+</body>
+</html>
